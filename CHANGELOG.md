@@ -20,7 +20,7 @@ Released YYYY-MM-DD.
 
 ### Fixed
 
-* TODO (or remove section if none)
+* A panic on Windows now makes libFuzzer write the crashing input.
 
 ### Security
 
