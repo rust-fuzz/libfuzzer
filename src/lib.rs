@@ -51,6 +51,12 @@ extern "C" {
     fn rust_fuzzer_test_input(input: &[u8]) -> i32;
 
     fn LLVMFuzzerMutate(data: *mut u8, size: usize, max_size: usize) -> usize;
+
+    /// The `abort` of the C runtime, which raises `SIGABRT` on every platform.
+    ///
+    /// On Windows `std::process::abort` ends the process without a signal, so libFuzzer
+    /// would not write the input of the crash.
+    fn abort() -> !;
 }
 
 /// Do not use; only for LibFuzzer's consumption.
@@ -67,7 +73,7 @@ pub unsafe fn test_input_wrap(data: *const u8, size: usize) -> i32 {
         Err(_) => {
             // hopefully the custom panic hook will be called before and abort the
             // process before the stack frames are unwinded.
-            ::std::process::abort();
+            abort();
         }
     }
 }
@@ -91,7 +97,7 @@ pub fn initialize(_argc: *const isize, _argv: *const *const *const u8) -> isize 
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |panic_info| {
         default_hook(panic_info);
-        std::process::abort();
+        unsafe { abort() }
     }));
     0
 }
